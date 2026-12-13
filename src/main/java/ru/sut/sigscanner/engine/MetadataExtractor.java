@@ -41,6 +41,7 @@ public final class MetadataExtractor {
     private static final DateTimeFormatter UTC_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'").withZone(ZoneId.of("UTC"));
 
+    /** Приватный конструктор для запрета создания экземпляров утилитного класса. */
     private MetadataExtractor() {
     }
 
@@ -85,6 +86,12 @@ public final class MetadataExtractor {
         );
     }
 
+    /**
+     * Определяет признак скрытого файла средствами NIO.2 и DOS-атрибутов ОС.
+     *
+     * @param file путь к проверяемому файлу
+     * @return true, если файл является скрытым
+     */
     private static boolean readHiddenFlag(Path file) {
         try {
             if (Files.isHidden(file)) return true;
@@ -94,6 +101,13 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Определяет признак атрибута «только чтение» для файла.
+     *
+     * @param file     путь к проверяемому файлу
+     * @param writable предварительный флаг доступности записи
+     * @return true, если файл защищён от записи
+     */
     private static boolean readReadOnlyFlag(Path file, boolean writable) {
         try {
             return Files.readAttributes(file, DosFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isReadOnly();
@@ -102,6 +116,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Считывает имя владельца файла из подсистемы безопасности ОС.
+     *
+     * @param file путь к файлу
+     * @return имя владельца или «Недоступно» при ошибке чтения
+     */
     private static String readOwnerName(Path file) {
         try {
             UserPrincipal principal = Files.getOwner(file, LinkOption.NOFOLLOW_LINKS);
@@ -111,6 +131,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Выделяет расширение имени файла в нижнем регистре без ведущей точки.
+     *
+     * @param fileName имя файла
+     * @return расширение или строка «(без расширения)»
+     */
     private static String extractExtension(String fileName) {
         int dot = fileName.lastIndexOf('.');
         if (dot <= 0 || dot == fileName.length() - 1) {
@@ -119,16 +145,32 @@ public final class MetadataExtractor {
         return fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * Внутренний контейнер результата проверки маскировки расширения файла.
+     */
     private static final class SpoofingResult {
         final boolean spoofed;
         final String note;
 
+        /**
+         * Создаёт результат проверки соответствия расширения сигнатуре.
+         *
+         * @param spoofed true при выявлении несоответствия расширения
+         * @param note    текстовое пояснение проверки
+         */
         SpoofingResult(boolean spoofed, String note) {
             this.spoofed = spoofed;
             this.note = note;
         }
     }
 
+    /**
+     * Сопоставляет фактическое расширение файла со списком допустимых расширений сигнатуры.
+     *
+     * @param ext фактическое расширение файла в нижнем регистре
+     * @param sig сработавшая сигнатура
+     * @return контейнер {@link SpoofingResult} с флагом маскировки и пояснением
+     */
     private static SpoofingResult checkExtensionSpoofing(String ext, Signature sig) {
         if (sig == null || sig.getTypicalExtensions().isEmpty()) {
             return new SpoofingResult(false, "Типовые расширения не заданы");
@@ -159,6 +201,13 @@ public final class MetadataExtractor {
         final String md5;
         final double entropy;
 
+        /**
+         * Создаёт контейнер вычисленных криптографических дайджестов и энтропии.
+         *
+         * @param sha256  шестнадцатеричный дайджест SHA-256
+         * @param md5     шестнадцатеричный дайджест MD5
+         * @param entropy информационная энтропия Шеннона
+         */
         HashAndEntropy(String sha256, String md5, double entropy) {
             this.sha256 = sha256;
             this.md5 = md5;
@@ -246,6 +295,12 @@ public final class MetadataExtractor {
         return "Высокая (>= 7.2) — возможна упаковка (UPX/протектор) или шифрование";
     }
 
+    /**
+     * Преобразует массив байтов в шестнадцатеричную строку в нижнем регистре.
+     *
+     * @param bytes входной массив байтов
+     * @return шестнадцатеричное строковое представление
+     */
     private static String toHex(byte[] bytes) {
         StringBuilder sb = new StringBuilder(bytes.length * 2);
         for (byte b : bytes) {
@@ -289,6 +344,12 @@ public final class MetadataExtractor {
         return details;
     }
 
+    /**
+     * Различает файлы Java Class и Mach-O Universal (Fat Binary), начинающиеся с {@code 0xCAFEBABE}.
+     *
+     * @param buf     буфер заголовка файла
+     * @param details выходная карта метаданных заголовка
+     */
     private static void parseCafeBabeHeader(byte[] buf, Map<String, String> details) {
         int val4 = ByteBuffer.wrap(buf, 4, 4).order(ByteOrder.BIG_ENDIAN).getInt();
         if (val4 >= 1 && val4 <= 20) {
@@ -302,11 +363,24 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Проверяет, соответствует ли первые 4 байта одному из магических чисел формата Mach-O.
+     *
+     * @param buf буфер заголовка файла
+     * @return true, если обнаружена сигнатура Mach-O (32/64-bit, LE/BE)
+     */
     private static boolean isMachOMagic(byte[] buf) {
         int magicBE = ByteBuffer.wrap(buf, 0, 4).order(ByteOrder.BIG_ENDIAN).getInt();
         return magicBE == 0xFEEDFACE || magicBE == 0xCEFAEDFE || magicBE == 0xFEEDFACF || magicBE == 0xCFFAEDFE;
     }
 
+    /**
+     * Разбирает поля заголовка байт-кода Android Dalvik Executable (DEX).
+     *
+     * @param buf     буфер заголовка файла
+     * @param len     количество валидных байтов в буфере
+     * @param details выходная карта метаданных заголовка
+     */
     private static void parseDexHeader(byte[] buf, int len, Map<String, String> details) {
         String ver = new String(buf, 4, 3, StandardCharsets.US_ASCII);
         details.put("Формат контейнера", "Android Dalvik Executable (DEX)");
@@ -317,6 +391,13 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Извлекает путь интерпретатора из первой строки UNIX Shebang-сценария.
+     *
+     * @param buf     буфер начала файла
+     * @param len     количество валидных байтов в буфере
+     * @param details выходная карта метаданных заголовка
+     */
     private static void parseShebangHeader(byte[] buf, int len, Map<String, String> details) {
         int end = 2;
         while (end < Math.min(len, 128) && buf[end] != '\n' && buf[end] != '\r' && buf[end] != 0) {
@@ -327,6 +408,13 @@ public final class MetadataExtractor {
         details.put("Интерпретатор", interpreter.isEmpty() ? "(не указан)" : interpreter);
     }
 
+    /**
+     * Декодирует DOS-заголовок и COFF-таблицу файла Windows PE/COFF по указателю {@code e_lfanew}.
+     *
+     * @param buf     буфер заголовка файла
+     * @param len     количество валидных байтов в буфере
+     * @param details выходная карта метаданных заголовка
+     */
     private static void parsePeHeader(byte[] buf, int len, Map<String, String> details) {
         details.put("DOS-заголовок", "MZ (0x4D 0x5A)");
         if (len < 0x40) {
@@ -362,6 +450,15 @@ public final class MetadataExtractor {
         parsePeOptionalHeader(buf, len, peOffset + 24, optHeaderSize, details);
     }
 
+    /**
+     * Декодирует опциональный заголовок PE (разрядность PE32/PE32+ и подсистему Windows).
+     *
+     * @param buf           буфер заголовка файла
+     * @param len           количество валидных байтов в буфере
+     * @param optStart      смещение начала опционального заголовка
+     * @param optHeaderSize размер опционального заголовка из COFF
+     * @param details       выходная карта метаданных заголовка
+     */
     private static void parsePeOptionalHeader(byte[] buf, int len, int optStart, int optHeaderSize, Map<String, String> details) {
         if (optHeaderSize < 2 || optStart + 2 > len) return;
         int optMagic = ByteBuffer.wrap(buf, optStart, 2).order(ByteOrder.LITTLE_ENDIAN).getShort() & 0xFFFF;
@@ -378,6 +475,13 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Декодирует поля заголовка исполняемого файла Linux/UNIX формата ELF.
+     *
+     * @param buf     буфер заголовка файла
+     * @param len     количество валидных байтов в буфере
+     * @param details выходная карта метаданных заголовка
+     */
     private static void parseElfHeader(byte[] buf, int len, Map<String, String> details) {
         int eiClass = buf[4] & 0xFF;
         int eiData = buf[5] & 0xFF;
@@ -395,6 +499,13 @@ public final class MetadataExtractor {
         details.put("Архитектура процессора", mapElfMachine(eMachine));
     }
 
+    /**
+     * Декодирует поля заголовка исполняемого файла macOS/iOS формата Mach-O.
+     *
+     * @param buf     буфер заголовка файла
+     * @param magicBE первые 4 байта файла в порядке Big-Endian
+     * @param details выходная карта метаданных заголовка
+     */
     private static void parseMachOHeader(byte[] buf, int magicBE, Map<String, String> details) {
         boolean is64 = (magicBE == 0xFEEDFACF || magicBE == 0xCFFAEDFE);
         boolean isLE = (magicBE == 0xCEFAEDFE || magicBE == 0xCFFAEDFE);
@@ -409,6 +520,12 @@ public final class MetadataExtractor {
         details.put("Тип Mach-O", mapMachOType(fileType));
     }
 
+    /**
+     * Преобразует числовой код целевого процессора COFF в текстовое описание архитектуры.
+     *
+     * @param machine 16-битный код поля Machine
+     * @return название архитектуры процессора
+     */
     private static String mapPeMachine(int machine) {
         switch (machine) {
             case 0x014C: return "x86 (Intel 386, 32-bit)";
@@ -420,6 +537,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Преобразует код подсистемы Windows PE в текстовое описание.
+     *
+     * @param subsystem код поля Subsystem опционального заголовка PE
+     * @return название подсистемы Windows
+     */
     private static String mapPeSubsystem(int subsystem) {
         switch (subsystem) {
             case 1: return "Native (драйвер ядра / системный процесс)";
@@ -431,6 +554,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Преобразует код целевой ОС/ABI заголовка ELF в текстовое название.
+     *
+     * @param osAbi байт поля EI_OSABI
+     * @return название целевой операционной системы или ABI
+     */
     private static String mapElfOsAbi(int osAbi) {
         switch (osAbi) {
             case 0x00: return "UNIX System V";
@@ -441,6 +570,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Преобразует код типа файла ELF ({@code e_type}) в текстовое описание.
+     *
+     * @param eType 16-битный код типа ELF-модуля
+     * @return текстовое описание типа ELF
+     */
     private static String mapElfType(int eType) {
         switch (eType) {
             case 1: return "ET_REL (объектный файл)";
@@ -451,6 +586,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Преобразует код архитектуры процессора ELF ({@code e_machine}) в текстовое описание.
+     *
+     * @param machine 16-битный код архитектуры ISA
+     * @return название процессорной архитектуры
+     */
     private static String mapElfMachine(int machine) {
         switch (machine) {
             case 0x03: return "x86 (IA-32)";
@@ -462,6 +603,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Преобразует код архитектуры процессора Mach-O ({@code cputype}) в текстовое описание.
+     *
+     * @param cpu 32-битный код процессора Mach-O
+     * @return название архитектуры CPU
+     */
     private static String mapMachOCpu(int cpu) {
         switch (cpu) {
             case 7: return "x86 (32-bit)";
@@ -472,6 +619,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Преобразует код типа бинарного образа Mach-O ({@code filetype}) в текстовое описание.
+     *
+     * @param type 32-битный код типа образа Mach-O
+     * @return текстовое описание типа файла Mach-O
+     */
     private static String mapMachOType(int type) {
         switch (type) {
             case 1: return "MH_OBJECT (объектный файл)";
@@ -482,6 +635,12 @@ public final class MetadataExtractor {
         }
     }
 
+    /**
+     * Преобразует старшую версию байт-кода Java Class в наименование версии платформы Java SE.
+     *
+     * @param major старший номер версии формата class-файла
+     * @return текстовое обозначение версии Java
+     */
     private static String mapJavaVersion(int major) {
         if (major >= 49) return "Java SE " + (major - 44);
         switch (major) {

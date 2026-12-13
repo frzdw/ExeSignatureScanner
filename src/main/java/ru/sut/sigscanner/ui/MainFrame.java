@@ -113,6 +113,13 @@ public class MainFrame extends JFrame {
 
     private final JTabbedPane detailTabs = new JTabbedPane();
     private final DefaultTableModel metadataTableModel = new DefaultTableModel(new String[]{"Параметр", "Значение"}, 0) {
+        /**
+         * Запрещает интерактивное редактирование ячеек таблицы метаданных.
+         *
+         * @param row индекс строки
+         * @param col индекс столбца
+         * @return всегда {@code false}
+         */
         @Override public boolean isCellEditable(int row, int col) { return false; }
     };
     private final JTable metadataTable = new JTable(metadataTableModel);
@@ -148,6 +155,7 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
     }
 
+    /** Создаёт и устанавливает главное меню окна приложения. */
     private void buildMenuBar() {
         JMenuBar menuBar = new JMenuBar();
         menuBar.add(buildFileMenu());
@@ -156,6 +164,11 @@ public class MainFrame extends JFrame {
         setJMenuBar(menuBar);
     }
 
+    /**
+     * Формирует выпадающее меню «Файл».
+     *
+     * @return меню выбора каталога, экспорта и выхода
+     */
     private JMenu buildFileMenu() {
         JMenu fileMenu = new JMenu("Файл");
         JMenuItem openDirItem = new JMenuItem("Выбрать каталог поиска...");
@@ -171,6 +184,11 @@ public class MainFrame extends JFrame {
         return fileMenu;
     }
 
+    /**
+     * Формирует выпадающее меню «База сигнатур» с операциями CRUD, импорта и экспорта.
+     *
+     * @return меню управления базой сигнатур
+     */
     private JMenu buildDbMenu() {
         JMenu dbMenu = new JMenu("База сигнатур");
         JMenuItem addSigItem = new JMenuItem("Добавить сигнатуру...");
@@ -196,6 +214,11 @@ public class MainFrame extends JFrame {
         return dbMenu;
     }
 
+    /**
+     * Формирует выпадающее меню «Справка» со сведениями о программе.
+     *
+     * @return меню справки
+     */
     private JMenu buildHelpMenu() {
         JMenu helpMenu = new JMenu("Справка");
         JMenuItem aboutItem = new JMenuItem("О программе");
@@ -212,6 +235,7 @@ public class MainFrame extends JFrame {
         return helpMenu;
     }
 
+    /** Собирает основную компоновку главного окна с разделителями и строкой состояния. */
     private void buildContent() {
         JPanel root = new JPanel(new BorderLayout(8, 8));
         root.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
@@ -227,6 +251,11 @@ public class MainFrame extends JFrame {
         setContentPane(root);
     }
 
+    /**
+     * Создаёт верхнюю панель задания пути, флагов обхода и кнопок запуска/остановки.
+     *
+     * @return панель параметров поиска
+     */
     private JPanel buildTopSearchPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBorder(BorderFactory.createTitledBorder(
@@ -275,6 +304,11 @@ public class MainFrame extends JFrame {
         return panel;
     }
 
+    /**
+     * Создаёт левую панель управления базой данных сигнатур и областью описания.
+     *
+     * @return панель базы сигнатур
+     */
     private JPanel buildSignaturePanel() {
         JPanel panel = new JPanel(new BorderLayout(6, 6));
         panel.setBorder(BorderFactory.createTitledBorder(
@@ -306,6 +340,11 @@ public class MainFrame extends JFrame {
         return panel;
     }
 
+    /**
+     * Создаёт панель инструментов с кнопками добавления, правки, удаления и массового выбора сигнатур.
+     *
+     * @return панель инструментов таблицы сигнатур
+     */
     private JToolBar buildSignatureToolbar() {
         JToolBar tb = new JToolBar();
         tb.setFloatable(false);
@@ -330,6 +369,7 @@ public class MainFrame extends JFrame {
         return tb;
     }
 
+    /** Настраивает столбцы, сортировку, рендерер и слушатели событий таблицы сигнатур. */
     private void configureSignatureTable() {
         signatureTable.setRowSorter(signatureSorter);
         signatureTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -343,6 +383,17 @@ public class MainFrame extends JFrame {
 
         signatureTable.getColumnModel().getColumn(3).setCellRenderer(new DefaultTableCellRenderer() {
             private final Font mono = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+            /**
+             * Отрисовывает столбец HEX-шаблона моноширинным шрифтом.
+             *
+             * @param t   таблица
+             * @param v   значение ячейки
+             * @param sel признак выделения строки
+             * @param foc признак фокуса
+             * @param r   индекс строки
+             * @param c   индекс столбца
+             * @return настроенный компонент отрисовки ячейки
+             */
             @Override
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
                 Component comp = super.getTableCellRendererComponent(t, v, sel, foc, r, c);
@@ -370,6 +421,11 @@ public class MainFrame extends JFrame {
         }));
     }
 
+    /**
+     * Создаёт правый вертикальный разделитель между таблицей находок и вкладками подробностей.
+     *
+     * @return разделитель результатов и детальной информации
+     */
     private JSplitPane buildResultsAndDetailsSplit() {
         JSplitPane rightSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                 buildResultsPanel(), buildDetailsPanel());
@@ -378,6 +434,11 @@ public class MainFrame extends JFrame {
         return rightSplit;
     }
 
+    /**
+     * Создаёт панель таблицы обнаруженных файлов с фильтром и кнопкой экспорта CSV.
+     *
+     * @return панель результатов сканирования
+     */
     private JPanel buildResultsPanel() {
         JPanel panel = new JPanel(new BorderLayout(6, 6));
         panel.setBorder(BorderFactory.createTitledBorder(
@@ -405,6 +466,7 @@ public class MainFrame extends JFrame {
         return panel;
     }
 
+    /** Настраивает столбцы, цветовую подсветку рисков, контекстное меню и фильтр таблицы результатов. */
     private void configureResultTable() {
         resultTable.setRowSorter(resultSorter);
         resultTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -417,6 +479,17 @@ public class MainFrame extends JFrame {
         }
 
         resultTable.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            /**
+             * Подсвечивает строки с признаками маскировки расширения или высокой энтропии.
+             *
+             * @param t   таблица результатов
+             * @param val значение ячейки
+             * @param sel признак выделения
+             * @param foc признак фокуса
+             * @param r   индекс строки
+             * @param c   индекс столбца
+             * @return компонент отрисовки ячейки
+             */
             @Override
             public Component getTableCellRendererComponent(JTable t, Object val, boolean sel, boolean foc, int r, int c) {
                 Component comp = super.getTableCellRendererComponent(t, val, sel, foc, r, c);
@@ -454,12 +527,28 @@ public class MainFrame extends JFrame {
         }));
     }
 
+    /**
+     * Создаёт нижнюю панель вкладок: метаданные, HEX-просмотрщик заголовка и журнал сканирования.
+     *
+     * @return панель вкладок подробностей
+     */
     private JTabbedPane buildDetailsPanel() {
         metadataTable.setRowHeight(23);
         metadataTable.getColumnModel().getColumn(0).setPreferredWidth(240);
         metadataTable.getColumnModel().getColumn(0).setMaxWidth(310);
         metadataTable.getColumnModel().getColumn(1).setPreferredWidth(540);
         metadataTable.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
+            /**
+             * Выделяет имена параметров метаданных полужирным шрифтом и лёгкой заливкой.
+             *
+             * @param t таблица метаданных
+             * @param v значение ячейки
+             * @param s признак выделения
+             * @param f признак фокуса
+             * @param r индекс строки
+             * @param c индекс столбца
+             * @return компонент отрисовки ячейки
+             */
             @Override
             public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
                 Component comp = super.getTableCellRendererComponent(t, v, s, f, r, c);
@@ -484,6 +573,11 @@ public class MainFrame extends JFrame {
         return detailTabs;
     }
 
+    /**
+     * Создаёт нижнюю строку состояния с индикатором прогресса и счётчиками сканирования.
+     *
+     * @return панель строки состояния
+     */
     private JPanel buildStatusBar() {
         JPanel bar = new JPanel(new BorderLayout(10, 0));
         bar.setBorder(BorderFactory.createEmptyBorder(4, 4, 2, 4));
@@ -497,6 +591,7 @@ public class MainFrame extends JFrame {
         return bar;
     }
 
+    /** Загружает актуальный список сигнатур из репозитория в табличную модель интерфейса. */
     private void loadSignaturesIntoUi() {
         signatureTableModel.setSignatures(repository.getAll());
         updateSignatureCountLabel();
@@ -505,11 +600,13 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Обновляет счётчик выбранных и общих сигнатур в панели базы данных. */
     private void updateSignatureCountLabel() {
         sigCountLabel.setText(String.format("Выбрано %d из %d",
                 signatureTableModel.getSelectedCount(), signatureTableModel.getRowCount()));
     }
 
+    /** Отображает описание, типовые расширения и параметры вторичной проверки выделенной сигнатуры. */
     private void updateSelectedSignatureDescription() {
         int viewRow = signatureTable.getSelectedRow();
         if (viewRow < 0) {
@@ -528,6 +625,7 @@ public class MainFrame extends JFrame {
         sigDescArea.setCaretPosition(0);
     }
 
+    /** Открывает диалог выбора каталога и подставляет выбранный путь в поле поиска. */
     private void chooseDirectory() {
         JFileChooser fc = new JFileChooser();
         fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
@@ -541,6 +639,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Открывает диалог создания новой сигнатуры и сохраняет её в репозиторий. */
     private void addSignature() {
         SignatureDialog dialog = new SignatureDialog(this, null);
         dialog.setVisible(true);
@@ -557,6 +656,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Открывает диалог редактирования выделенной сигнатуры и обновляет запись в базе. */
     private void editSelectedSignature() {
         int viewRow = signatureTable.getSelectedRow();
         if (viewRow < 0) {
@@ -580,6 +680,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Запрашивает подтверждение и удаляет выделенную сигнатуру из базы данных. */
     private void deleteSelectedSignature() {
         int viewRow = signatureTable.getSelectedRow();
         if (viewRow < 0) {
@@ -603,6 +704,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Открывает диалог выбора JSON-файла и импортирует из него новые сигнатуры. */
     private void importSignatures() {
         JFileChooser fc = new JFileChooser();
         fc.setFileFilter(new FileNameExtensionFilter("JSON база сигнатур (*.json)", "json"));
@@ -620,6 +722,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Открывает диалог сохранения и экспортирует текущую базу сигнатур в JSON-файл. */
     private void exportSignatures() {
         JFileChooser fc = new JFileChooser();
         fc.setSelectedFile(new File("signatures_export.json"));
@@ -636,6 +739,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Запрашивает подтверждение и восстанавливает стандартный набор из 16 сигнатур. */
     private void resetDatabase() {
         int confirm = JOptionPane.showConfirmDialog(this,
                 "Сбросить базу сигнатур к исходному набору из 16 встроенных записей?",
@@ -652,6 +756,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Проверяет входные параметры, готовит интерфейс и запускает фоновое сканирование каталога. */
     private void startScan() {
         String rawPath = pathField.getText().trim();
         if (rawPath.isEmpty()) {
@@ -680,6 +785,11 @@ public class MainFrame extends JFrame {
         launchScanWorker(config);
     }
 
+    /**
+     * Очищает предыдущие результаты и переводит элементы управления в состояние активного поиска.
+     *
+     * @param rootDir корневой каталог запускаемого сканирования
+     */
     private void resetUiBeforeScan(Path rootDir) {
         resultTableModel.clear();
         metadataTableModel.setRowCount(0);
@@ -692,12 +802,29 @@ public class MainFrame extends JFrame {
         statusLabel.setText("Идёт сканирование: " + rootDir.toAbsolutePath());
     }
 
+    /**
+     * Запускает асинхронную задачу {@link SwingWorker} для выполнения сканирования в фоновом потоке.
+     *
+     * @param config неизменяемая конфигурация сканирования
+     */
     private void launchScanWorker(FileScanner.ScanConfig config) {
         activeScanner = new FileScanner();
         activeWorker = new SwingWorker<ScanStatistics, ScanResult>() {
+            /**
+             * Выполняет обход каталога и сопоставление сигнатур в фоновом потоке.
+             *
+             * @return итоговая статистика выполненного сканирования
+             * @throws Exception при ошибке доступа к корневому каталогу или сбое обхода
+             */
             @Override
             protected ScanStatistics doInBackground() throws Exception {
                 return activeScanner.scan(config, new FileScanner.ScanListener() {
+                    /**
+                     * Обновляет строку состояния именем текущего проверяемого файла в потоке EDT.
+                     *
+                     * @param file         проверяемый файл
+                     * @param visitedCount число посещённых файлов
+                     */
                     @Override
                     public void onFileScanning(Path file, long visitedCount) {
                         SwingUtilities.invokeLater(() -> {
@@ -707,9 +834,19 @@ public class MainFrame extends JFrame {
                         });
                     }
 
+                    /**
+                     * Передаёт обнаруженный файл в пакетную публикацию для таблицы результатов.
+                     *
+                     * @param result запись о найденном файле
+                     */
                     @Override
                     public void onMatchFound(ScanResult result) { publish(result); }
 
+                    /**
+                     * Направляет сообщение журнала сканирования в текстовую вкладку в потоке EDT.
+                     *
+                     * @param message текст сообщения
+                     */
                     @Override
                     public void onLogMessage(String message) {
                         SwingUtilities.invokeLater(() -> appendLog(message));
@@ -717,12 +854,18 @@ public class MainFrame extends JFrame {
                 });
             }
 
+            /**
+             * Добавляет очередную порцию найденных файлов в модель таблицы результатов в потоке EDT.
+             *
+             * @param chunks список поступивших результатов сканирования
+             */
             @Override
             protected void process(List<ScanResult> chunks) {
                 resultTableModel.addResults(chunks);
                 resultCountLabel.setText("Найдено: " + resultTableModel.getRowCount());
             }
 
+            /** Завершает фоновую задачу и обновляет итоговое состояние интерфейса. */
             @Override
             protected void done() {
                 onScanFinished(this);
@@ -731,6 +874,11 @@ public class MainFrame extends JFrame {
         activeWorker.execute();
     }
 
+    /**
+     * Восстанавливает состояние кнопок после завершения фонового поиска и отображает статистику.
+     *
+     * @param worker завершившийся экземпляр {@link SwingWorker}
+     */
     private void onScanFinished(SwingWorker<ScanStatistics, ScanResult> worker) {
         progressBar.setIndeterminate(false);
         scanBtn.setEnabled(true);
@@ -755,6 +903,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Отправляет сигнал досрочной остановки активному экземпляру сканера. */
     private void stopScan() {
         if (activeScanner != null) {
             activeScanner.cancel();
@@ -763,6 +912,7 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Заполняет таблицу метаданных и HEX-просмотрщик сведениями о выделенном найденном файле. */
     private void showSelectedResultDetails() {
         int viewRow = resultTable.getSelectedRow();
         if (viewRow < 0) {
@@ -805,10 +955,17 @@ public class MainFrame extends JFrame {
         hexViewerArea.setCaretPosition(0);
     }
 
+    /**
+     * Добавляет пару «параметр — значение» в таблицу метаданных выбранного файла.
+     *
+     * @param key   название параметра
+     * @param value текстовое значение параметра
+     */
     private void addMetaRow(String key, String value) {
         metadataTableModel.addRow(new Object[]{key, value != null ? value : ""});
     }
 
+    /** Открывает диалог сохранения и выгружает текущие результаты сканирования в CSV-файл. */
     private void exportResultsCsv() {
         List<ScanResult> list = resultTableModel.getAllResults();
         if (list.isEmpty()) return;
@@ -829,6 +986,11 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /**
+     * Копирует извлечённое строковое поле выделенной находки в системный буфер обмена.
+     *
+     * @param extractor функция извлечения текста из объекта {@link ScanResult}
+     */
     private void copySelectedField(Function<ScanResult, String> extractor) {
         int viewRow = resultTable.getSelectedRow();
         if (viewRow < 0) return;
@@ -836,6 +998,7 @@ public class MainFrame extends JFrame {
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(extractor.apply(sr)), null);
     }
 
+    /** Открывает родительский каталог выделенного файла в файловом менеджере ОС. */
     private void openSelectedFolder() {
         int viewRow = resultTable.getSelectedRow();
         if (viewRow < 0) return;
@@ -862,18 +1025,52 @@ public class MainFrame extends JFrame {
         logArea.setCaretPosition(logArea.getDocument().getLength());
     }
 
+    /**
+     * Отображает модальное диалоговое окно с сообщением об ошибке.
+     *
+     * @param message текст ошибки
+     */
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message, "Ошибка", JOptionPane.ERROR_MESSAGE);
     }
 
+    /**
+     * Форматирует временную метку {@link Instant} в строку локального времени.
+     *
+     * @param instant временная метка (может быть null)
+     * @return форматированная дата и время либо «—»
+     */
     private static String formatInstant(Instant instant) {
         return instant != null ? TS_FORMAT.format(instant) : "—";
     }
 
+    /**
+     * Создаёт упрощённый слушатель {@link DocumentListener}, вызывающий переданное действие при любом изменении текста.
+     *
+     * @param action выполняемое действие при правке текста
+     * @return адаптер {@link DocumentListener}
+     */
     private static DocumentListener simpleDocListener(Runnable action) {
         return new DocumentListener() {
+            /**
+             * Вызывает действие при вставке символов.
+             *
+             * @param e событие изменения документа
+             */
             @Override public void insertUpdate(DocumentEvent e) { action.run(); }
+
+            /**
+             * Вызывает действие при удалении символов.
+             *
+             * @param e событие изменения документа
+             */
             @Override public void removeUpdate(DocumentEvent e) { action.run(); }
+
+            /**
+             * Вызывает действие при изменении атрибутов документа.
+             *
+             * @param e событие изменения документа
+             */
             @Override public void changedUpdate(DocumentEvent e) { action.run(); }
         };
     }

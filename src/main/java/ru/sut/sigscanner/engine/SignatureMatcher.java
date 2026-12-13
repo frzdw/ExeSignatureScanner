@@ -20,6 +20,13 @@ public final class SignatureMatcher {
         private final long matchOffset;
         private final int matchedLength;
 
+        /**
+         * Создаёт объект результата сопоставления сигнатуры.
+         *
+         * @param matched       признак совпадения
+         * @param matchOffset   смещение найденного совпадения в байтах
+         * @param matchedLength длина совпавшего шаблона в байтах
+         */
         private MatchInfo(boolean matched, long matchOffset, int matchedLength) {
             this.matched = matched;
             this.matchOffset = matchOffset;
@@ -50,6 +57,7 @@ public final class SignatureMatcher {
         public int getMatchedLength() { return matchedLength; }
     }
 
+    /** Приватный конструктор для запрета создания экземпляров утилитного класса. */
     private SignatureMatcher() {
     }
 
@@ -83,6 +91,16 @@ public final class SignatureMatcher {
         return MatchInfo.matched(foundAt, pat.length);
     }
 
+    /**
+     * Ищет позицию первичной сигнатуры по фиксированному смещению или в окне заголовка.
+     *
+     * @param buffer      буфер байтов заголовка файла
+     * @param validLength количество валидных байтов в буфере
+     * @param pat         массив байтов первичного шаблона
+     * @param mask        маска значимых позиций шаблона
+     * @param offset      фиксированное смещение или {@code -1} для плавающего поиска
+     * @return смещение первого совпадения или {@code -1}, если совпадений нет
+     */
     private static int findPrimaryOffset(byte[] buffer, int validLength, byte[] pat, boolean[] mask, int offset) {
         if (offset >= 0) {
             if (offset + pat.length <= validLength && matchesAt(buffer, offset, pat, mask)) {
@@ -99,6 +117,14 @@ public final class SignatureMatcher {
         return -1;
     }
 
+    /**
+     * Выполняет вторичную верификацию заголовка (по указателю {@code e_lfanew} или фиксированному смещению).
+     *
+     * @param buffer      буфер байтов заголовка файла
+     * @param validLength количество валидных байтов в буфере
+     * @param signature   сигнатура с параметрами вторичной проверки
+     * @return true, если вторичная сигнатура подтверждена
+     */
     private static boolean matchesSecondary(byte[] buffer, int validLength, Signature signature) {
         String mode = signature.getSecondaryMode();
         byte[] secPat = signature.getSecondaryBytes();
@@ -120,6 +146,15 @@ public final class SignatureMatcher {
         return true;
     }
 
+    /**
+     * Побайтово сравнивает участок буфера с шаблоном начиная с указанного смещения с учётом маски.
+     *
+     * @param data    исходный байтовый буфер
+     * @param offset  начальное смещение в буфере
+     * @param pattern массив эталонных байтов
+     * @param mask    булева маска проверяемых позиций
+     * @return true, если все значимые байты совпали
+     */
     private static boolean matchesAt(byte[] data, int offset, byte[] pattern, boolean[] mask) {
         for (int i = 0; i < pattern.length; i++) {
             if (mask[i] && data[offset + i] != pattern[i]) {

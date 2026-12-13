@@ -24,6 +24,10 @@ public class ScanResultTableModel extends AbstractTableModel {
 
     private final List<ScanResult> results = new ArrayList<>();
 
+    /** Создаёт пустую табличную модель результатов сканирования. */
+    public ScanResultTableModel() {
+    }
+
     /** Очищает таблицу результатов. */
     public void clear() {
         results.clear();
@@ -68,15 +72,37 @@ public class ScanResultTableModel extends AbstractTableModel {
         return new ArrayList<>(results);
     }
 
+    /**
+     * Возвращает число строк в таблице результатов.
+     *
+     * @return количество обнаруженных файлов
+     */
     @Override
     public int getRowCount() { return results.size(); }
 
+    /**
+     * Возвращает количество столбцов таблицы результатов.
+     *
+     * @return число столбцов
+     */
     @Override
     public int getColumnCount() { return COLUMNS.length; }
 
+    /**
+     * Возвращает заголовок столбца по его индексу.
+     *
+     * @param column индекс столбца
+     * @return название столбца
+     */
     @Override
     public String getColumnName(int column) { return COLUMNS[column]; }
 
+    /**
+     * Возвращает тип данных столбца для корректной сортировки таблицы.
+     *
+     * @param columnIndex индекс столбца
+     * @return класс значений столбца
+     */
     @Override
     public Class<?> getColumnClass(int columnIndex) {
         if (columnIndex == 0) return Integer.class;
@@ -84,6 +110,13 @@ public class ScanResultTableModel extends AbstractTableModel {
         return String.class;
     }
 
+    /**
+     * Возвращает значение ячейки таблицы результатов по индексам строки и столбца.
+     *
+     * @param rowIndex    индекс строки
+     * @param columnIndex индекс столбца
+     * @return отображаемое значение ячейки
+     */
     @Override
     public Object getValueAt(int rowIndex, int columnIndex) {
         ScanResult r = results.get(rowIndex);

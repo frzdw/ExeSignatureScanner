@@ -9,6 +9,7 @@ import java.util.List;
  */
 public final class HexPatternParser {
 
+    /** Приватный конструктор для запрета создания экземпляров утилитного класса. */
     private HexPatternParser() {
     }
 
@@ -70,6 +71,14 @@ public final class HexPatternParser {
         return compileTokens(byteTokens);
     }
 
+    /**
+     * Разбивает очищенный массив текстовых фрагментов на список двухсимвольных байтовых токенов.
+     *
+     * @param rawTokens     исходные фрагменты после удаления разделителей
+     * @param originalInput исходная строка пользователя для сообщений об ошибках
+     * @return список байтовых токенов длиной 2 символа
+     * @throws IllegalArgumentException при некорректной длине токена или нечётной слитной записи
+     */
     private static List<String> tokenize(String[] rawTokens, String originalInput) {
         List<String> byteTokens = new ArrayList<>();
         if (rawTokens.length == 1 && rawTokens[0].length() > 2) {
@@ -101,6 +110,13 @@ public final class HexPatternParser {
         return byteTokens;
     }
 
+    /**
+     * Преобразует список двухсимвольных токенов в предкомпилированный байтовый массив и маску.
+     *
+     * @param byteTokens список двухсимвольных HEX-токенов и масок {@code ??}
+     * @return объект {@link ParsedPattern} с нормализованным шаблоном
+     * @throws IllegalArgumentException при недопустимых HEX-символах или шаблоне только из масок
+     */
     private static ParsedPattern compileTokens(List<String> byteTokens) {
         byte[] bytes = new byte[byteTokens.size()];
         boolean[] mask = new boolean[byteTokens.size()];
@@ -132,6 +148,12 @@ public final class HexPatternParser {
         return new ParsedPattern(bytes, mask, normalized.toString());
     }
 
+    /**
+     * Проверяет, принадлежит ли символ допустимому шестнадцатеричному алфавиту (0-9, A-F).
+     *
+     * @param c проверяемый символ в верхнем регистре
+     * @return true, если символ является шестнадцатеричной цифрой
+     */
     private static boolean isHexChar(char c) {
         return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
     }

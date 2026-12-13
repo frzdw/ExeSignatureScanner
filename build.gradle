@@ -65,5 +65,5 @@ javadoc {
     options.quiet()
     options.windowTitle = 'ExeSigScanner API Documentation'
     options.docTitle = 'Документация API приложения ExeSigScanner'
-    options.memberLevel = JavadocMemberLevel.PROTECTED
+    options.memberLevel = JavadocMemberLevel.PRIVATE
 }

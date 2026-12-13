@@ -22,6 +22,10 @@ public class ScanStatistics {
     private final Map<String, Integer> matchesByCategory = new LinkedHashMap<>();
     private final List<String> errorMessages = new ArrayList<>();
 
+    /** Создаёт пустой контейнер статистики нового сканирования. */
+    public ScanStatistics() {
+    }
+
     /** @return количество проверенных файлов */
     public long getFilesVisited() { return filesVisited; }
     /** Увеличивает счётчик проверенных файлов на единицу. */

@@ -15,6 +15,10 @@ public class SignatureTableModel extends AbstractTableModel {
     private List<Signature> signatures = new ArrayList<>();
     private Runnable onSelectionChanged;
 
+    /** Создаёт пустую табличную модель базы сигнатур. */
+    public SignatureTableModel() {
+    }
+
     /**
      * Обновляет отображаемый список сигнатур.
      *
@@ -64,23 +68,59 @@ public class SignatureTableModel extends AbstractTableModel {
         if (onSelectionChanged != null) onSelectionChanged.run();
     }
 
+    /**
+     * Возвращает количество строк (сигнатур) в модели таблицы.
+     *
+     * @return число сигнатур
+     */
     @Override
     public int getRowCount() { return signatures.size(); }
 
+    /**
+     * Возвращает количество столбцов таблицы сигнатур.
+     *
+     * @return число столбцов
+     */
     @Override
     public int getColumnCount() { return COLUMNS.length; }
 
+    /**
+     * Возвращает заголовок столбца по индексу.
+     *
+     * @param column индекс столбца
+     * @return название столбца
+     */
     @Override
     public String getColumnName(int column) { return COLUMNS[column]; }
 
+    /**
+     * Возвращает тип значений столбца (флажок {@link Boolean} для первого столбца).
+     *
+     * @param columnIndex индекс столбца
+     * @return класс значений столбца
+     */
     @Override
     public Class<?> getColumnClass(int columnIndex) {
         return columnIndex == 0 ? Boolean.class : String.class;
     }
 
+    /**
+     * Определяет, доступна ли ячейка для интерактивного редактирования (только флажок выбора).
+     *
+     * @param rowIndex    индекс строки
+     * @param columnIndex индекс столбца
+     * @return true только для нулевого столбца
+     */
     @Override
     public boolean isCellEditable(int rowIndex, int columnIndex) { return columnIndex == 0; }
 
+    /**
+     * Возвращает значение ячейки таблицы сигнатур по индексам строки и столбца.
+     *
+     * @param rowIndex    индекс строки
+     * @param columnIndex индекс столбца
+     * @return отображаемое значение ячейки
+     */
     @Override
     public Object getValueAt(int rowIndex, int columnIndex) {
         Signature s = signatures.get(rowIndex);
@@ -94,6 +134,13 @@ public class SignatureTableModel extends AbstractTableModel {
         }
     }
 
+    /**
+     * Обновляет состояние флажка выбора сигнатуры и уведомляет слушателя изменений.
+     *
+     * @param aValue      новое логическое значение
+     * @param rowIndex    индекс строки
+     * @param columnIndex индекс столбца
+     */
     @Override
     public void setValueAt(Object aValue, int rowIndex, int columnIndex) {
         if (columnIndex == 0 && aValue instanceof Boolean) {

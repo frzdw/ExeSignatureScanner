@@ -89,6 +89,7 @@ public class SignatureDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /** Инициализирует и размещает все элементы формы диалога. */
     private void initUi() {
         JPanel root = new JPanel(new BorderLayout(10, 10));
         root.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
@@ -152,6 +153,11 @@ public class SignatureDialog extends JDialog {
         bindListeners();
     }
 
+    /**
+     * Создаёт нижнюю панель диалога с кнопками «Отмена» и «Сохранить».
+     *
+     * @return панель управляющих кнопок
+     */
     private JPanel buildButtonsPanel() {
         JPanel buttons = new JPanel();
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
@@ -172,16 +178,43 @@ public class SignatureDialog extends JDialog {
         return buttons;
     }
 
+    /** Назначает обработчики событий изменения полей, переключателей и живой валидации HEX. */
     private void bindListeners() {
         floatingOffsetBox.addActionListener(e -> offsetSpinner.setEnabled(!floatingOffsetBox.isSelected()));
         secondaryModeBox.addActionListener(e -> updateSecondaryControls());
         hexField.getDocument().addDocumentListener(new DocumentListener() {
+            /**
+             * Перепроверяет HEX-шаблон при вставке текста.
+             *
+             * @param e событие изменения документа
+             */
             @Override public void insertUpdate(DocumentEvent e) { validateHexLive(); }
+
+            /**
+             * Перепроверяет HEX-шаблон при удалении текста.
+             *
+             * @param e событие изменения документа
+             */
             @Override public void removeUpdate(DocumentEvent e) { validateHexLive(); }
+
+            /**
+             * Перепроверяет HEX-шаблон при изменении атрибутов документа.
+             *
+             * @param e событие изменения документа
+             */
             @Override public void changedUpdate(DocumentEvent e) { validateHexLive(); }
         });
     }
 
+    /**
+     * Добавляет пару «подпись — компонент ввода» в очередную строку сеточной компоновки.
+     *
+     * @param panel целевая панель формы
+     * @param gbc   ограничения компоновки {@link GridBagConstraints}
+     * @param row   номер добавляемой строки
+     * @param label текст подписи поля
+     * @param comp  компонент ввода значения
+     */
     private void addRow(JPanel panel, GridBagConstraints gbc, int row, String label, Component comp) {
         gbc.gridx = 0;
         gbc.gridy = row;
@@ -196,6 +229,11 @@ public class SignatureDialog extends JDialog {
         panel.add(comp, gbc);
     }
 
+    /**
+     * Заполняет поля формы текущими параметрами редактируемой сигнатуры.
+     *
+     * @param s редактируемая сигнатура
+     */
     private void populateFields(Signature s) {
         nameField.setText(s.getName());
         categoryBox.setSelectedItem(s.getCategory());
@@ -216,12 +254,14 @@ public class SignatureDialog extends JDialog {
         updateSecondaryControls();
     }
 
+    /** Включает или отключает поля вторичной проверки в зависимости от выбранного режима. */
     private void updateSecondaryControls() {
         int idx = secondaryModeBox.getSelectedIndex();
         secondaryHexField.setEnabled(idx > 0);
         secondaryOffsetSpinner.setEnabled(idx == 2);
     }
 
+    /** В реальном времени проверяет введённый HEX-шаблон и обновляет диагностическую подпись. */
     private void validateHexLive() {
         String txt = hexField.getText();
         if (txt.isBlank()) {
@@ -239,6 +279,7 @@ public class SignatureDialog extends JDialog {
         }
     }
 
+    /** Выполняет полную валидацию полей формы, формирует объект {@link Signature} и закрывает диалог. */
     private void onSave() {
         String name = nameField.getText().trim();
         if (name.isEmpty()) {

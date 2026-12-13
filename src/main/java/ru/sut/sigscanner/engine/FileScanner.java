@@ -117,6 +117,10 @@ public class FileScanner {
 
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
+    /** Создаёт новый экземпляр сканера файловой системы. */
+    public FileScanner() {
+    }
+
     /** Запрашивает досрочную остановку активного сканирования. */
     public void cancel() {
         cancelled.set(true);
@@ -176,6 +180,13 @@ public class FileScanner {
         return stats;
     }
 
+    /**
+     * Проверяет корректность параметров запуска сканирования перед началом обхода.
+     *
+     * @param config параметры запуска сканирования
+     * @throws IOException              если корневой путь не существует или не является каталогом
+     * @throws IllegalArgumentException если список выбранных сигнатур пуст
+     */
     private void validateConfig(ScanConfig config) throws IOException {
         Path root = config.getRootDirectory();
         if (root == null || !Files.exists(root)) {
@@ -189,6 +200,14 @@ public class FileScanner {
         }
     }
 
+    /**
+     * Вычисляет минимально достаточный размер буфера чтения заголовка файла
+     * на основе выбранных сигнатур и ширины окна плавающего поиска.
+     *
+     * @param signatures         список активных сигнатур
+     * @param floatingWindowSize размер окна для сигнатур с плавающим смещением
+     * @return размер буфера чтения в байтах (в диапазоне от 4 КБ до 256 КБ)
+     */
     private int computeHeaderBufferSize(List<Signature> signatures, int floatingWindowSize) {
         int required = signatures.stream()
                 .mapToInt(sig -> sig.getOffset() < 0 ? floatingWindowSize : sig.getRequiredHeaderBytes())
@@ -197,6 +216,16 @@ public class FileScanner {
         return Math.min(Math.max(required, 4096), 256 * 1024);
     }
 
+    /**
+     * Создаёт обработчик обхода дерева каталогов для {@link Files#walkFileTree}.
+     *
+     * @param config       параметры сканирования
+     * @param signatures   список проверяемых сигнатур
+     * @param sharedBuffer переиспользуемый буфер чтения заголовков
+     * @param stats        объект накопления статистики
+     * @param listener     слушатель прогресса и находок (может быть null)
+     * @return экземпляр {@link SimpleFileVisitor} для рекурсивного обхода
+     */
     private SimpleFileVisitor<Path> createVisitor(ScanConfig config,
                                                   List<Signature> signatures,
                                                   byte[] sharedBuffer,
@@ -204,6 +233,13 @@ public class FileScanner {
                                                   ScanListener listener) {
         Path root = config.getRootDirectory();
         return new SimpleFileVisitor<Path>() {
+            /**
+             * Обрабатывает вход в очередной каталог с проверкой отмены и скрытых папок.
+             *
+             * @param dir   текущий каталог
+             * @param attrs базовые атрибуты каталога
+             * @return директива продолжения, пропуска поддерева или завершения обхода
+             */
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
                 if (cancelled.get()) return FileVisitResult.TERMINATE;
@@ -214,6 +250,13 @@ public class FileScanner {
                 return FileVisitResult.CONTINUE;
             }
 
+            /**
+             * Проверяет очередной файл на соответствие фильтрам и запускает сигнатурный анализ.
+             *
+             * @param file  путь к файлу
+             * @param attrs базовые атрибуты файла
+             * @return директива продолжения или досрочного завершения обхода
+             */
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
                 if (cancelled.get()) return FileVisitResult.TERMINATE;
@@ -236,6 +279,13 @@ public class FileScanner {
                 return cancelled.get() ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
             }
 
+            /**
+             * Фиксирует ошибку доступа к файлу или каталогу без прерывания общего сканирования.
+             *
+             * @param file путь, на котором произошла ошибка
+             * @param exc  возникшее исключение ввода-вывода
+             * @return директива продолжения или завершения при отмене
+             */
             @Override
             public FileVisitResult visitFileFailed(Path file, IOException exc) {
                 if (cancelled.get()) return FileVisitResult.TERMINATE;
@@ -248,6 +298,16 @@ public class FileScanner {
         };
     }
 
+    /**
+     * Считывает заголовок отдельного файла, сверяет его с активными сигнатурами
+     * и при совпадении извлекает расширенные метаданные.
+     *
+     * @param file         путь к проверяемому файлу
+     * @param signatures   список активных сигнатур
+     * @param sharedBuffer общий буфер чтения заголовка
+     * @param stats        статистика текущего сканирования
+     * @param listener     слушатель событий сканирования (может быть null)
+     */
     private void inspectFile(Path file,
                              List<Signature> signatures,
                              byte[] sharedBuffer,
@@ -280,6 +340,12 @@ public class FileScanner {
         }
     }
 
+    /**
+     * Безопасно проверяет, имеет ли файл или каталог атрибут скрытого объекта.
+     *
+     * @param path проверяемый путь
+     * @return true, если объект скрыт; false при ошибке чтения атрибутов
+     */
     private static boolean isHiddenSafe(Path path) {
         try {
             return Files.isHidden(path);
@@ -288,6 +354,14 @@ public class FileScanner {
         }
     }
 
+    /**
+     * Считывает начальный фрагмент файла в переданный буфер без перехода по символическим ссылкам.
+     *
+     * @param file   путь к файлу
+     * @param buffer целевой буфер байтов
+     * @return количество реально прочитанных байтов
+     * @throws IOException при ошибке открытия или чтения файла
+     */
     private static int readHeader(Path file, byte[] buffer) throws IOException {
         try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             int total = 0;

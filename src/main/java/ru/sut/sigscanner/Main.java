@@ -19,6 +19,7 @@ public final class Main {
 
     private static final Logger LOG = LogManager.getLogger(Main.class);
 
+    /** Приватный конструктор для запрета создания экземпляров утилитного класса. */
     private Main() {
     }
 

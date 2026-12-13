@@ -39,6 +39,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ExeSigScannerTest {
 
+    /**
+     * Формирует синтетический заголовок 64-разрядного исполняемого файла Windows PE32+.
+     *
+     * @param isDll     признак динамической библиотеки DLL
+     * @param subsystem код подсистемы Windows (2 — GUI, 3 — CUI)
+     * @return байтовый буфер длиной 512 байтов с валидными заголовками DOS и PE/COFF
+     */
     static byte[] buildSyntheticPe64(boolean isDll, int subsystem) {
         byte[] buf = new byte[512];
         buf[0] = 0x4D; buf[1] = 0x5A;
@@ -59,6 +66,11 @@ class ExeSigScannerTest {
         return buf;
     }
 
+    /**
+     * Формирует синтетический заголовок 64-разрядного исполняемого файла Linux ELF (x86-64).
+     *
+     * @return байтовый буфер длиной 128 байтов с заголовком ELF64
+     */
     static byte[] buildSyntheticElf64() {
         byte[] buf = new byte[128];
         buf[0] = 0x7F; buf[1] = 0x45; buf[2] = 0x4C; buf[3] = 0x46;
@@ -69,6 +81,11 @@ class ExeSigScannerTest {
         return buf;
     }
 
+    /**
+     * Формирует синтетический заголовок 64-разрядного исполняемого файла macOS Mach-O (ARM64).
+     *
+     * @return байтовый буфер длиной 64 байта с заголовком Mach-O 64-bit
+     */
     static byte[] buildSyntheticMachO64() {
         byte[] buf = new byte[64];
         buf[0] = (byte) 0xCF; buf[1] = (byte) 0xFA; buf[2] = (byte) 0xED; buf[3] = (byte) 0xFE;
@@ -79,6 +96,12 @@ class ExeSigScannerTest {
         return buf;
     }
 
+    /**
+     * Формирует синтетический заголовок файла байт-кода Java Class ({@code 0xCAFEBABE}).
+     *
+     * @param majorVersion старший номер версии формата class-файла (например, 60 для Java SE 16)
+     * @return байтовый буфер длиной 64 байта с заголовком Java Class
+     */
     static byte[] buildSyntheticJavaClass(int majorVersion) {
         byte[] buf = new byte[64];
         buf[0] = (byte) 0xCA; buf[1] = (byte) 0xFE; buf[2] = (byte) 0xBA; buf[3] = (byte) 0xBE;
@@ -88,6 +111,7 @@ class ExeSigScannerTest {
         return buf;
     }
 
+    /** Проверяет нормализацию и разбор валидных HEX-шаблонов с разделителями и масками {@code ??}. */
     @Test
     @DisplayName("T01: Разбор HEX-шаблонов (пробелы, 0x, слитно, маски ??)")
     void testHexParserPositive() {
@@ -100,6 +124,7 @@ class ExeSigScannerTest {
         assertEquals("CA FE BA BE", p2.getNormalizedHex());
     }
 
+    /** Проверяет двухэтапное сопоставление PE32+ по указателю {@code e_lfanew} и разбор полей COFF. */
     @Test
     @DisplayName("T02: Сопоставление PE32+ (MZ + e_lfanew -> PE\\0\\0)")
     void testPeSignatureAndHeader() {
@@ -115,6 +140,7 @@ class ExeSigScannerTest {
         assertTrue(details.get("Подсистема Windows").contains("CUI"));
     }
 
+    /** Проверяет распознавание и декодирование заголовка Linux ELF 64-bit. */
     @Test
     @DisplayName("T03: Сопоставление и разбор заголовка ELF 64-bit (x86-64)")
     void testElf64Header() {
@@ -126,6 +152,7 @@ class ExeSigScannerTest {
         assertTrue(details.get("Архитектура процессора").contains("x86-64"));
     }
 
+    /** Проверяет распознавание и декодирование заголовка macOS Mach-O 64-bit (ARM64). */
     @Test
     @DisplayName("T04: Сопоставление и разбор заголовка Mach-O 64-bit (ARM64)")
     void testMachO64Header() {
@@ -136,6 +163,7 @@ class ExeSigScannerTest {
         assertTrue(details.get("Архитектура CPU").contains("ARM64"));
     }
 
+    /** Проверяет отделение Java Class от Mach-O Fat и декодирование версии JDK. */
     @Test
     @DisplayName("T05: Сопоставление Java Class (0xCAFEBABE) и версии JDK")
     void testJavaClassHeader() {
@@ -146,6 +174,7 @@ class ExeSigScannerTest {
         assertTrue(details.get("Версия байт-кода").contains("Java SE 16"));
     }
 
+    /** Проверяет сопоставление Android DEX с масками {@code ??} и бинарного модуля WebAssembly. */
     @Test
     @DisplayName("T06: Сопоставление Android DEX (маска ??) и WebAssembly")
     void testDexAndWasm() {
@@ -159,6 +188,7 @@ class ExeSigScannerTest {
         assertTrue(SignatureMatcher.match(wasm, wasm.length, wasmSig).isMatched());
     }
 
+    /** Проверяет поиск сигнатуры с плавающим смещением ({@code offset = -1}) в буфере. */
     @Test
     @DisplayName("T07: Поиск плавающей сигнатуры UPX0 (offset = -1)")
     void testFloatingSignature() {
@@ -171,6 +201,12 @@ class ExeSigScannerTest {
         assertEquals(312L, m.getMatchOffset());
     }
 
+    /**
+     * Проверяет выявление маскировки расширения для PE-файла под видом {@code .jpg}.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке создания тестового файла
+     */
     @Test
     @DisplayName("T08: Выявление маскировки расширения (PE под видом .jpg)")
     void testExtensionSpoofing(@TempDir Path tmpDir) throws IOException {
@@ -184,6 +220,7 @@ class ExeSigScannerTest {
         assertTrue(meta.getSpoofingNote().contains(".jpg"));
     }
 
+    /** Проверяет граничные значения (0,0 и 8,0) расчёта энтропии Шеннона через Stream API. */
     @Test
     @DisplayName("T09: Вычисление энтропии Шеннона через Stream API (0.0 vs 8.0)")
     void testShannonEntropy() {
@@ -196,6 +233,12 @@ class ExeSigScannerTest {
         assertEquals(8.0, MetadataExtractor.calculateShannonEntropy(maxFreq, 256L * 16L), 0.0001);
     }
 
+    /**
+     * Проверяет полный цикл CRUD, сохранения, экспорта и импорта JSON-базы сигнатур.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке файлового ввода-вывода
+     */
     @Test
     @DisplayName("T10: CRUD, сохранение, импорт и экспорт JSON-базы сигнатур")
     void testRepositoryPersistence(@TempDir Path tmpDir) throws IOException {
@@ -221,6 +264,12 @@ class ExeSigScannerTest {
         assertEquals(1, imported);
     }
 
+    /**
+     * Проверяет рекурсивный обход дерева каталогов и выгрузку отчёта в CSV с меткой маскировки.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке работы с временными файлами
+     */
     @Test
     @DisplayName("T11: Рекурсивное сканирование каталога и экспорт CSV")
     void testRecursiveScanAndCsv(@TempDir Path tmpDir) throws IOException {
@@ -249,6 +298,7 @@ class ExeSigScannerTest {
         assertTrue(csvText.contains("photo.png") && csvText.contains("ДА ("));
     }
 
+    /** Проверяет выброс {@link IllegalArgumentException} на всех некорректных HEX-входах. */
     @Test
     @DisplayName("T12: Отклонение некорректных HEX-строк и пустых масок")
     void testHexParserNegative() {
@@ -259,6 +309,7 @@ class ExeSigScannerTest {
         }
     }
 
+    /** Проверяет отказ при ложном MZ-заголовке с выходящим за пределы указателем {@code e_lfanew}. */
     @Test
     @DisplayName("T13: Отклонение ложного MZ-файла с повреждённым e_lfanew")
     void testFakeMzRejectedByPeSig() {
@@ -269,6 +320,7 @@ class ExeSigScannerTest {
         assertFalse(SignatureMatcher.match(fake, fake.length, peSig).isMatched());
     }
 
+    /** Проверяет выброс контролируемых исключений при несуществующем пути и пустом списке сигнатур. */
     @Test
     @DisplayName("T14: Обработка несуществующего каталога и пустого списка сигнатур")
     void testInvalidScanArguments() {
@@ -283,6 +335,12 @@ class ExeSigScannerTest {
                         Collections.emptyList(), false, false, true, 0, 4096), null));
     }
 
+    /**
+     * Проверяет корректный пропуск пустых (0 Б) и усечённых (3 Б) файлов без сбоев.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке создания тестовых файлов
+     */
     @Test
     @DisplayName("T15: Устойчивость к пустым (0 Б) и усечённым (3 Б) файлам")
     void testEmptyAndTruncatedFiles(@TempDir Path tmpDir) throws IOException {
@@ -296,6 +354,12 @@ class ExeSigScannerTest {
         assertEquals(0L, st.getFilesMatched());
     }
 
+    /**
+     * Проверяет генерацию {@link IOException} при загрузке синтаксически повреждённого JSON-файла.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке записи временного файла
+     */
     @Test
     @DisplayName("T16: Обработка повреждённого JSON-файла базы данных")
     void testCorruptedJsonRepository(@TempDir Path tmpDir) throws IOException {
@@ -305,6 +369,12 @@ class ExeSigScannerTest {
         assertThrows(IOException.class, repo::load);
     }
 
+    /**
+     * Проверяет немедленную остановку сканирования при вызове {@link FileScanner#cancel()}.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке создания тестового корпуса
+     */
     @Test
     @DisplayName("T17: Корректная отмена сканирования в процессе работы")
     void testScanCancellation(@TempDir Path tmpDir) throws IOException {
@@ -326,6 +396,12 @@ class ExeSigScannerTest {
         assertTrue(st.getFilesVisited() < 60);
     }
 
+    /**
+     * Измеряет точность и производительность сканирования на корпусе из 1 000 файлов.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке создания тестового корпуса
+     */
     @Test
     @DisplayName("T18: Бенчмарк сканирования корпуса из 1000 файлов")
     void testPerformanceBenchmark(@TempDir Path tmpDir) throws IOException {
@@ -367,6 +443,12 @@ class ExeSigScannerTest {
         assertEquals(90L, st.getFilesMatched());
     }
 
+    /**
+     * Проверяет, что подсистема Apache Log4j 2 создаёт и наполняет файл {@code logs/sigscanner.log}.
+     *
+     * @param tmpDir временный каталог JUnit
+     * @throws IOException при ошибке инициализации базы сигнатур
+     */
     @Test
     @DisplayName("T19: Проверка записи логов Log4j 2 в файл logs/sigscanner.log")
     void testLog4jFileLogging(@TempDir Path tmpDir) throws IOException {

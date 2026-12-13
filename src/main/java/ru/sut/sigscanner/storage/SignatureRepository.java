@@ -243,6 +243,12 @@ public class SignatureRepository {
         return list;
     }
 
+    /**
+     * Сериализует список сигнатур в форматированный JSON-массив (RFC 8259).
+     *
+     * @param list список сигнатур для сериализации
+     * @return текстовое представление массива в формате JSON
+     */
     private static String serializeJsonList(List<Signature> list) {
         StringBuilder sb = new StringBuilder();
         sb.append("[\n");
@@ -269,22 +275,54 @@ public class SignatureRepository {
         return sb.toString();
     }
 
+    /**
+     * Добавляет строковое JSON-поле с экранированием специальных символов.
+     *
+     * @param sb    выходной буфер JSON
+     * @param key   имя поля
+     * @param val   строковое значение поля
+     * @param comma true, если после поля требуется запятая
+     */
     private static void appendField(StringBuilder sb, String key, String val, boolean comma) {
         sb.append("    \"").append(escapeJson(key)).append("\": \"")
                 .append(escapeJson(val != null ? val : "")).append("\"")
                 .append(comma ? ",\n" : "\n");
     }
 
+    /**
+     * Добавляет целочисленное JSON-поле в выходной буфер.
+     *
+     * @param sb    выходной буфер JSON
+     * @param key   имя поля
+     * @param val   целочисленное значение
+     * @param comma true, если после поля требуется запятая
+     */
     private static void appendIntField(StringBuilder sb, String key, int val, boolean comma) {
         sb.append("    \"").append(escapeJson(key)).append("\": ").append(val)
                 .append(comma ? ",\n" : "\n");
     }
 
+    /**
+     * Добавляет логическое JSON-поле в выходной буфер.
+     *
+     * @param sb    выходной буфер JSON
+     * @param key   имя поля
+     * @param val   логическое значение
+     * @param comma true, если после поля требуется запятая
+     */
     private static void appendBoolField(StringBuilder sb, String key, boolean val, boolean comma) {
         sb.append("    \"").append(escapeJson(key)).append("\": ").append(val)
                 .append(comma ? ",\n" : "\n");
     }
 
+    /**
+     * Добавляет JSON-поле со строковым массивом в выходной буфер.
+     *
+     * @param sb    выходной буфер JSON
+     * @param key   имя поля
+     * @param items список строковых элементов массива
+     * @param comma true, если после поля требуется запятая
+     */
     private static void appendStringArrayField(StringBuilder sb, String key, List<String> items, boolean comma) {
         String joined = items.stream()
                 .map(item -> "\"" + escapeJson(item) + "\"")
@@ -293,6 +331,12 @@ public class SignatureRepository {
                 .append(comma ? ",\n" : "\n");
     }
 
+    /**
+     * Экранирует управляющие и служебные символы строки по стандарту JSON (RFC 8259).
+     *
+     * @param s исходная строка
+     * @return экранированная строка, безопасная для записи внутри JSON-кавычек
+     */
     private static String escapeJson(String s) {
         StringBuilder out = new StringBuilder(s.length() + 8);
         for (int i = 0; i < s.length(); i++) {
@@ -313,6 +357,13 @@ public class SignatureRepository {
         return out.toString();
     }
 
+    /**
+     * Разбирает JSON-массив сигнатур из строки в список объектов {@link Signature}.
+     *
+     * @param json исходный текст JSON
+     * @return список разобранных сигнатур
+     * @throws IOException при синтаксической или структурной ошибке JSON
+     */
     @SuppressWarnings("unchecked")
     private static List<Signature> parseJsonList(String json) throws IOException {
         try {
@@ -333,6 +384,13 @@ public class SignatureRepository {
         }
     }
 
+    /**
+     * Преобразует карту полей JSON-объекта в экземпляр {@link Signature}.
+     *
+     * @param m     карта «ключ -> значение» одного объекта JSON
+     * @param index порядковый индекс записи для генерации резервного идентификатора
+     * @return сконструированный объект сигнатуры
+     */
     @SuppressWarnings("unchecked")
     private static Signature mapToSignature(Map<String, Object> m, int index) {
         List<String> exts = new ArrayList<>();
@@ -359,16 +417,52 @@ public class SignatureRepository {
         );
     }
 
+    /**
+     * Безопасно извлекает строковое значение из JSON-поля.
+     *
+     * @param o   сырое значение поля
+     * @param def значение по умолчанию
+     * @return строка или {@code def}, если тип не совпадает
+     */
     private static String str(Object o, String def) { return o instanceof String ? (String) o : def; }
+
+    /**
+     * Безопасно извлекает целое число из JSON-поля.
+     *
+     * @param o   сырое значение поля
+     * @param def значение по умолчанию
+     * @return целое число или {@code def}, если тип не совпадает
+     */
     private static int num(Object o, int def) { return o instanceof Number ? ((Number) o).intValue() : def; }
+
+    /**
+     * Безопасно извлекает логическое значение из JSON-поля.
+     *
+     * @param o   сырое значение поля
+     * @param def значение по умолчанию
+     * @return логическое значение или {@code def}, если тип не совпадает
+     */
     private static boolean bool(Object o, boolean def) { return o instanceof Boolean ? (Boolean) o : def; }
 
+    /**
+     * Встроенный синтаксический анализатор JSON (RFC 8259) методом рекурсивного спуска.
+     */
     private static final class SimpleJsonParser {
         private final String s;
         private int pos = 0;
 
+        /**
+         * Создаёт парсер для переданной JSON-строки.
+         *
+         * @param s входная строка JSON
+         */
         SimpleJsonParser(String s) { this.s = s != null ? s : ""; }
 
+        /**
+         * Считывает и возвращает очередное JSON-значение (объект, массив, строку, число, boolean или null).
+         *
+         * @return разобранное Java-представление JSON-значения
+         */
         Object parseValue() {
             skipWhitespace();
             if (pos >= s.length()) throw new IllegalArgumentException("Неожиданный конец JSON");
@@ -382,6 +476,11 @@ public class SignatureRepository {
             throw new IllegalArgumentException("Неожиданный символ '" + c + "' в позиции " + pos);
         }
 
+        /**
+         * Разбирает JSON-объект {@code { ... }} в упорядоченную карту пар «ключ-значение».
+         *
+         * @return карта разобранных полей объекта
+         */
         private Map<String, Object> parseObject() {
             expect('{');
             Map<String, Object> map = new LinkedHashMap<>();
@@ -401,6 +500,11 @@ public class SignatureRepository {
             return map;
         }
 
+        /**
+         * Разбирает JSON-массив {@code [ ... ]} в список элементов.
+         *
+         * @return список разобранных элементов массива
+         */
         private List<Object> parseArray() {
             expect('[');
             List<Object> list = new ArrayList<>();
@@ -416,6 +520,11 @@ public class SignatureRepository {
             return list;
         }
 
+        /**
+         * Разбирает строковый литерал JSON с обработкой escape- и Unicode-последовательностей.
+         *
+         * @return декодированная строка
+         */
         private String parseString() {
             expect('"');
             StringBuilder sb = new StringBuilder();
@@ -447,6 +556,11 @@ public class SignatureRepository {
             throw new IllegalArgumentException("Незакрытая строка JSON");
         }
 
+        /**
+         * Разбирает целочисленный или вещественный числовой литерал JSON.
+         *
+         * @return объект {@link Long} или {@link Double}
+         */
         private Number parseNumber() {
             int start = pos;
             if (s.charAt(pos) == '-') pos++;
@@ -461,25 +575,48 @@ public class SignatureRepository {
             return isFloat ? Double.parseDouble(sub) : Long.parseLong(sub);
         }
 
+        /**
+         * Разбирает логический литерал JSON ({@code true} или {@code false}).
+         *
+         * @return логическое значение
+         */
         private Boolean parseBoolean() {
             if (s.startsWith("true", pos)) { pos += 4; return Boolean.TRUE; }
             if (s.startsWith("false", pos)) { pos += 5; return Boolean.FALSE; }
             throw new IllegalArgumentException("Некорректное булево значение в позиции " + pos);
         }
 
+        /**
+         * Разбирает литерал {@code null} в JSON.
+         *
+         * @return {@code null}
+         */
         private Object parseNull() {
             if (s.startsWith("null", pos)) { pos += 4; return null; }
             throw new IllegalArgumentException("Некорректный токен в позиции " + pos);
         }
 
+        /** Пропускает пробельные символы и переводы строк начиная с текущей позиции курсора. */
         private void skipWhitespace() {
             while (pos < s.length() && Character.isWhitespace(s.charAt(pos))) pos++;
         }
 
+        /**
+         * Проверяет без сдвига курсора, совпадает ли текущий символ с ожидаемым.
+         *
+         * @param expected ожидаемый символ
+         * @return true, если текущий символ совпадает с {@code expected}
+         */
         private boolean peek(char expected) {
             return pos < s.length() && s.charAt(pos) == expected;
         }
 
+        /**
+         * Проверяет наличие ожидаемого символа в текущей позиции и сдвигает курсор вперёд.
+         *
+         * @param expected обязательный символ
+         * @throws IllegalArgumentException если символ отсутствует или не совпадает
+         */
         private void expect(char expected) {
             if (pos >= s.length() || s.charAt(pos) != expected) {
                 throw new IllegalArgumentException("Ожидался символ '" + expected + "' в позиции " + pos);

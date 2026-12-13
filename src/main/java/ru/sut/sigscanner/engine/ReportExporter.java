@@ -27,6 +27,7 @@ public final class ReportExporter {
     private static final DateTimeFormatter TS_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
 
+    /** Приватный конструктор для запрета создания экземпляров утилитного класса. */
     private ReportExporter() {
     }
 
@@ -52,6 +53,12 @@ public final class ReportExporter {
         LOG.info("Экспортирован CSV-отчёт ({} записей): {}", results.size(), targetFile.toAbsolutePath());
     }
 
+    /**
+     * Форматирует один результат сканирования в экранированную CSV-строку с разделителем {@code ;}.
+     *
+     * @param r объект результата сканирования
+     * @return готовая строка CSV
+     */
     private static String formatCsvRow(ScanResult r) {
         FileMetadata m = r.getMetadata();
         String details = m.getBinaryHeaderDetails().entrySet().stream()
@@ -76,6 +83,12 @@ public final class ReportExporter {
         return Arrays.stream(cols).map(ReportExporter::escapeCsv).collect(Collectors.joining(";"));
     }
 
+    /**
+     * Экранирует значение ячейки по правилам CSV (RFC 4180) с учётом разделителя {@code ;}.
+     *
+     * @param val исходное текстовое значение ячейки
+     * @return экранированное значение, безопасное для записи в CSV
+     */
     private static String escapeCsv(String val) {
         if (val == null) return "";
         String s = val.replace("\"", "\"\"");

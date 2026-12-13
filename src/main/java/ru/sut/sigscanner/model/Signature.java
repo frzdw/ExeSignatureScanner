@@ -212,6 +212,12 @@ public class Signature {
         return base;
     }
 
+    /**
+     * Сравнивает сигнатуры по уникальному идентификатору {@code id}.
+     *
+     * @param o сравниваемый объект
+     * @return true, если объекты имеют одинаковый идентификатор
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -220,11 +226,21 @@ public class Signature {
         return Objects.equals(id, that.id);
     }
 
+    /**
+     * Вычисляет хеш-код сигнатуры на основе идентификатора {@code id}.
+     *
+     * @return хеш-код объекта
+     */
     @Override
     public int hashCode() {
         return Objects.hash(id);
     }
 
+    /**
+     * Возвращает краткое текстовое представление сигнатуры с её HEX-шаблоном.
+     *
+     * @return строка вида «Название [HEX]»
+     */
     @Override
     public String toString() {
         return name + " [" + hexPattern + "]";
